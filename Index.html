@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Walkthrough Punch List</title>
+<style>
+  :root{
+    --paper:#F3F4EF;
+    --card:#FFFFFF;
+    --ink:#16323F;
+    --ink-soft:#4C6572;
+    --line:#D2D8D1;
+    --line-strong:#16323F;
+    --amber:#C2660A;
+    --amber-soft:#FCEEDD;
+    --green:#1F6B3A;
+    --green-soft:#E4F0E7;
+    --red:#B3261E;
+    --cyan:#2C6E8E;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --display: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --body: -apple-system, "Segoe UI", Roboto, sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--body);}
+  body{padding-bottom:calc(48px + var(--safe-bottom));}
+  h1,h2,h3{margin:0;}
+  button{font-family:inherit;}
+  input,textarea{font-family:inherit;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:40;
+    background:var(--ink); color:#EFF3EE;
+    padding-top:var(--safe-top);
+    box-shadow:0 2px 8px rgba(0,0,0,.18);
+  }
+  .topbar-inner{padding:10px 14px 10px;}
+  .topbar-title{
+    font-family:var(--display); font-weight:800; letter-spacing:.04em;
+    text-transform:uppercase; font-size:15px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .topbar-title .settings-btn{
+    background:none;border:1px solid rgba(255,255,255,.35);color:#EFF3EE;
+    border-radius:20px;padding:5px 10px;font-size:11px;letter-spacing:.03em;text-transform:none;font-weight:600;
+  }
+  .topbar-sub{font-size:12px;color:#B9C7C2;margin-top:2px;font-family:var(--mono);}
+  .progress-row{display:flex;align-items:center;gap:8px;margin-top:8px;}
+  .progress-track{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;}
+  .progress-fill{height:100%;display:flex;}
+  .progress-fill .seg-verified{background:var(--green);}
+  .progress-fill .seg-flagged{background:var(--amber);}
+  .progress-label{font-family:var(--mono);font-size:11px;color:#DCE6E1;white-space:nowrap;}
+  .chip-row{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .chip-row::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);
+    color:#DCE6E1;font-size:11.5px;font-weight:600;letter-spacing:.02em;
+    padding:6px 11px;border-radius:16px;white-space:nowrap;
+  }
+  .chip .n{font-family:var(--mono);opacity:.75;margin-left:4px;}
+  .chip.has-flag{border-color:var(--amber);color:#FFD9A8;}
+  .chip.all-done{border-color:var(--green);color:#B9E7C6;}
+
+  /* ---------- Project info ---------- */
+  .project-card{
+    margin:14px; background:var(--card); border:1px solid var(--line); border-radius:6px;
+    padding:14px; border-top:4px solid var(--cyan);
+  }
+  .project-card h2{
+    font-family:var(--display);font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--cyan);font-weight:800;margin-bottom:10px;
+  }
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .field-grid .full{grid-column:1/-1;}
+  .field label{display:block;font-size:10.5px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;}
+  .field input, .field select{
+    width:100%;border:1px solid var(--line);border-radius:5px;padding:8px 9px;font-size:14.5px;color:var(--ink);background:#FBFBF9;
+  }
+  .field input:focus, .field select:focus, textarea:focus{outline:2px solid var(--cyan);outline-offset:1px;}
+
+  /* ---------- Category ---------- */
+  .category{margin:20px 14px 0;}
+  .category-head{
+    background:var(--ink); color:#EFF3EE; border-radius:6px 6px 0 0;
+    padding:9px 12px; display:flex; align-items:center; justify-content:space-between;
+    border-bottom:2px solid var(--cyan);
+  }
+  .category-head .t{
+    font-family:var(--display); font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:.05em;
+  }
+  .category-head .count{font-family:var(--mono);font-size:11px;color:#B9C7C2;}
+  .category-body{border:1px solid var(--line);border-top:none;border-radius:0 0 6px 6px;overflow:hidden;background:var(--card);}
+
+  /* ---------- Item ticket ---------- */
+  .item{
+    display:flex; border-bottom:1px solid var(--line); position:relative;
+  }
+  .item:last-child{border-bottom:none;}
+  .item-stub{
+    flex:0 0 46px; display:flex; align-items:flex-start; justify-content:center; padding-top:12px;
+    font-family:var(--mono); font-size:10px; color:var(--ink-soft);
+    border-right:1px dashed var(--line); background:#FAFAF7;
+    writing-mode: vertical-rl; text-orientation:mixed; letter-spacing:.03em;
+  }
+  .item[data-status="flagged"] .item-stub{color:var(--amber);border-right-color:var(--amber);}
+  .item[data-status="verified"] .item-stub{color:var(--green);border-right-color:var(--green);}
+  .item-main{flex:1;min-width:0;}
+  .item-row{
+    display:flex; align-items:flex-start; gap:8px; padding:10px 10px 10px 12px; cursor:pointer;
+  }
+  .item-check{
+    flex:0 0 20px; margin-top:2px;
+  }
+  .item[data-status="verified"] .item-text{color:var(--ink-soft);}
+  .item-text{font-size:14.5px; line-height:1.35; flex:1;}
+  .item-badges{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;}
+  .badge{font-size:9.5px;font-family:var(--mono);font-weight:700;padding:2px 5px;border-radius:3px;letter-spacing:.02em;}
+  .badge.photo{background:#E5EEF3;color:var(--cyan);}
+  .badge.audio{background:#F1E7EF;color:#7A3E73;}
+  .badge.note{background:#EEEEE7;color:var(--ink-soft);}
+  .chevron{flex:0 0 16px;color:var(--ink-soft);font-size:12px;margin-top:2px;transition:transform .15s;}
+  .item.open .chevron{transform:rotate(90deg);}
+
+  .item-detail{display:none;padding:0 12px 14px 12px;}
+  .item.open .item-detail{display:block;}
+
+  .status-seg{display:flex;gap:6px;margin-bottom:10px;}
+  .status-btn{
+    flex:1; padding:8px 4px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.03em;
+    border-radius:5px; border:1.5px solid var(--line); background:#fff; color:var(--ink-soft);
+  }
+  .status-btn[data-st="flagged"].active{background:var(--amber);border-color:var(--amber);color:#fff;}
+  .status-btn[data-st="verified"].active{background:var(--green);border-color:var(--green);color:#fff;}
+  .status-btn[data-st="none"].active{background:var(--ink);border-color:var(--ink);color:#fff;}
+
+  .detail-field{margin-bottom:9px;}
+  .detail-field label{display:block;font-size:10px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;}
+  .detail-field input[type=text], .detail-field textarea, .detail-field input[type=date]{
+    width:100%;border:1px solid var(--line);border-radius:5px;padding:8px 9px;font-size:14px;color:var(--ink);background:#FBFBF9;
+  }
+  .detail-field textarea{min-height:52px;resize:vertical;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .ack-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+  .ack-row label{font-size:12.5px;color:var(--ink-soft);font-weight:600;}
+  .ack-row input{width:18px;height:18px;}
+
+  .media-row{display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;}
+  .media-btn{
+    flex:1; min-width:120px; display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:9px 6px; border-radius:5px; border:1.5px dashed var(--line); background:#FBFBF9;
+    font-size:12px; font-weight:700; color:var(--ink-soft);
+  }
+  .media-btn.recording{background:var(--red);border-color:var(--red);color:#fff;border-style:solid;}
+  .media-preview{margin-top:8px;position:relative;}
+  .media-preview img{width:100%;max-height:220px;object-fit:cover;border-radius:6px;border:1px solid var(--line);}
+  .media-preview audio{width:100%;}
+  .media-remove{
+    position:absolute;top:6px;right:6px;background:rgba(20,30,32,.72);color:#fff;border:none;
+    width:26px;height:26px;border-radius:13px;font-size:14px;line-height:1;
+  }
+  .media-note{font-size:11px;color:var(--ink-soft);margin-top:5px;font-style:italic;}
+
+  /* ---------- FAB / export ---------- */
+  .bottom-bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:40;
+    background:var(--card); border-top:1px solid var(--line);
+    padding:8px 12px calc(8px + var(--safe-bottom));
+    display:flex; gap:8px;
+  }
+  .bottom-bar button{
+    flex:1; padding:11px; border-radius:6px; border:none; font-weight:800; font-size:12.5px;
+    letter-spacing:.03em; text-transform:uppercase;
+  }
+  .btn-export{background:var(--ink); color:#EFF3EE;}
+  .btn-top{background:var(--paper); color:var(--ink-soft); border:1px solid var(--line) !important;}
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(15,25,27,.55); z-index:100;
+    align-items:flex-end; justify-content:center;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal-sheet{
+    background:#fff; width:100%; max-width:600px; border-radius:14px 14px 0 0;
+    padding:16px; max-height:82vh; display:flex; flex-direction:column;
+    padding-bottom:calc(16px + var(--safe-bottom));
+  }
+  .modal-sheet h3{font-family:var(--display);font-size:15px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;}
+  .modal-sheet textarea{
+    flex:1; min-height:40vh; border:1px solid var(--line); border-radius:6px; padding:10px;
+    font-family:var(--mono); font-size:12px; line-height:1.5; color:var(--ink); background:#FAFAF9;
+  }
+  .modal-actions{display:flex; gap:8px; margin-top:10px;}
+  .modal-actions button{flex:1;padding:11px;border-radius:6px;border:none;font-weight:700;font-size:12.5px;}
+  .btn-copy{background:var(--cyan);color:#fff;}
+  .btn-download{background:var(--ink);color:#fff;}
+  .btn-close{background:var(--paper);color:var(--ink-soft);border:1px solid var(--line) !important;}
+
+  .toast{
+    position:fixed; left:50%; bottom:70px; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; font-size:12.5px; padding:8px 16px; border-radius:20px;
+    opacity:0; transition:opacity .2s, transform .2s; z-index:200; pointer-events:none; white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .intro{margin:14px 14px 0; font-size:12.5px; color:var(--ink-soft); line-height:1.5;}
+  .footer-note{margin:22px 14px 6px; font-size:11px; color:var(--ink-soft); text-align:center; line-height:1.5;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-title">
+      <span>Walkthrough Punch List</span>
+      <button class="settings-btn" id="resetBtn">Reset</button>
+    </div>
+    <div class="topbar-sub" id="topbarSub">New spec townhome &middot; loading&hellip;</div>
+    <div class="progress-row">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">0/0</div>
+    </div>
+  </div>
+  <div class="chip-row" id="chipRow"></div>
+</div>
+
+<div class="project-card">
+  <h2>Walkthrough Details</h2>
+  <div class="field-grid">
+    <div class="field full">
+      <label for="pi-address">Property address</label>
+      <input type="text" id="pi-address" placeholder="123 Spec Ln, Unit 4">
+    </div>
+    <div class="field">
+      <label for="pi-date">Date</label>
+      <input type="date" id="pi-date">
+    </div>
+    <div class="field">
+      <label for="pi-type">Walkthrough type</label>
+      <select id="pi-type">
+        <option value="">Select&hellip;</option>
+        <option>Final walkthrough</option>
+        <option>Pre-closing inspection</option>
+        <option>Punch-list re-walk</option>
+        <option>Warranty review</option>
+      </select>
+    </div>
+    <div class="field full">
+      <label for="pi-attendees">Attendees</label>
+      <input type="text" id="pi-attendees" placeholder="Builder rep, buyer names">
+    </div>
+  </div>
+</div>
+
+<p class="intro">Tap an item to open it, mark it <strong>Flag</strong> or <strong>Verified</strong>, and add a location note, photo, or voice note. Everything saves automatically to this device.</p>
+
+<div id="categories"></div>
+
+<div class="footer-note">Photos and voice notes are compressed and stored privately for this walkthrough only.<br>Export a punch list of flagged items any time from the bar below.</div>
+
+<div class="bottom-bar">
+  <button class="btn-top" id="topBtn">&uarr; Top</button>
+  <button class="btn-export" id="exportBtn">Export Punch List</button>
+</div>
+
+<div class="modal-overlay" id="exportModal">
+  <div class="modal-sheet">
+    <h3 id="exportTitle">Punch List Export</h3>
+    <textarea id="exportText" readonly></textarea>
+    <div class="modal-actions">
+      <button class="btn-copy" id="copyBtn">Copy</button>
+      <button class="btn-download" id="downloadBtn">Download .txt</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-close" id="closeModalBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CHECKLIST_DATA = [{"id": "bring-to-the-walk-th", "title": "Bring to the walk-through", "items": [{"id": "bring-to-the-walk-th-1", "text": "Signed contract, change orders, plans, and selection sheets."}, {"id": "bring-to-the-walk-th-2", "text": "Prior inspection reports and prior punch lists."}, {"id": "bring-to-the-walk-th-3", "text": "Phone"}, {"id": "bring-to-the-walk-th-4", "text": "Charger"}, {"id": "bring-to-the-walk-th-5", "text": "Flashlight"}, {"id": "bring-to-the-walk-th-6", "text": "Blue painter\u2019s tape if the builder allows it"}, {"id": "bring-to-the-walk-th-7", "text": "Outlet tester"}, {"id": "bring-to-the-walk-th-8", "text": "Notebook"}, {"id": "bring-to-the-walk-th-9", "text": "Tape measure"}, {"id": "bring-to-the-walk-th-10", "text": "Marble or small level"}, {"id": "bring-to-the-walk-th-11", "text": "A non-contact thermometer if available"}]}, {"id": "before-you-start", "title": "Before you start", "items": [{"id": "before-you-start-1", "text": "Confirm this is the final walk-through or a documented pre-closing inspection."}, {"id": "before-you-start-2", "text": "Compare the home against signed options, floor plan, and change orders."}, {"id": "before-you-start-3", "text": "Verify every agreed repair from prior inspections or prior walk-throughs is complete."}, {"id": "before-you-start-4", "text": "Confirm all selected finishes, fixtures, appliances, and smart-home items are installed and not substituted."}, {"id": "before-you-start-5", "text": "Confirm the home is broom-clean, with no tools, trash, or excess construction materials left behind."}, {"id": "before-you-start-6", "text": "Photograph each room before moving anything in."}, {"id": "before-you-start-7", "text": "Do the walk-through in daylight if possible and allow enough time to operate every system."}]}, {"id": "contract-closeout-an", "title": "Contract, closeout, and keys", "items": [{"id": "contract-closeout-an-1", "text": "Certificate of Occupancy has been issued."}, {"id": "contract-closeout-an-2", "text": "Required final municipal inspections have passed and been closed out."}, {"id": "contract-closeout-an-3", "text": "Obtain copies of final permits, final inspection approvals, and occupancy documentation."}, {"id": "contract-closeout-an-4", "text": "Obtain a signed punch list showing each open item, responsible party, and promised completion date."}, {"id": "contract-closeout-an-5", "text": "Obtain photos or written confirmation of completed repairs, or a written explanation for any item the builder declines to fix."}, {"id": "contract-closeout-an-6", "text": "Obtain builder warranty documents, manufacturer warranties, manuals, and maintenance instructions."}, {"id": "contract-closeout-an-7", "text": "Record model and serial numbers for HVAC equipment, water heater, appliances, garage equipment, security devices, and smart-home devices."}, {"id": "contract-closeout-an-8", "text": "Obtain paint colors, flooring and tile specifications, cabinet details, countertop details, and exterior finish information."}, {"id": "contract-closeout-an-9", "text": "Obtain all keys, garage remotes, keypad codes, mailbox keys, gate credentials, and smart-lock administrator access."}, {"id": "contract-closeout-an-10", "text": "Confirm house numbers are installed and visible from the street."}]}, {"id": "exterior-site-and-dr", "title": "Exterior, site, and drainage", "items": [{"id": "exterior-site-and-dr-1", "text": "Walk the entire exterior and inspect siding, brick, stone, trim, paint, caulk, flashing, and visible roofing."}, {"id": "exterior-site-and-dr-2", "text": "Look for cracked, chipped, loose, missing, or poorly aligned exterior materials."}, {"id": "exterior-site-and-dr-3", "text": "Confirm gutters are properly installed and downspouts carry water away from the foundation."}, {"id": "exterior-site-and-dr-4", "text": "Check visible flashing and drip edges at roof, window, and door transitions."}, {"id": "exterior-site-and-dr-5", "text": "Confirm the ground slopes away from the building and that drainage paths are clear."}, {"id": "exterior-site-and-dr-6", "text": "Look for standing water, erosion, settlement, or low spots near the foundation."}, {"id": "exterior-site-and-dr-7", "text": "Confirm window wells and exterior door thresholds sit above surrounding grade rather than flush with or below it."}, {"id": "exterior-site-and-dr-8", "text": "Inspect driveway, sidewalk, porch, patio, balcony, retaining walls, and hardscape for cracks, settlement, poor slope, uneven edges, or trip hazards."}, {"id": "exterior-site-and-dr-9", "text": "Confirm expansion or control joints in concrete are present and properly finished."}, {"id": "exterior-site-and-dr-10", "text": "Confirm landscaping, sod, plantings, fencing, and irrigation match the agreed scope."}, {"id": "exterior-site-and-dr-11", "text": "Test each irrigation zone and inspect sprinkler-head coverage, leaks, and damaged heads."}, {"id": "exterior-site-and-dr-12", "text": "Test exterior lighting, exterior outlets, hose bibs, and the doorbell."}, {"id": "exterior-site-and-dr-13", "text": "Confirm exterior outlets have proper weather covers and required protection."}]}, {"id": "doors-windows-and-lo", "title": "Doors, windows, and locks", "items": [{"id": "doors-windows-and-lo-1", "text": "Open, close, latch, and lock every exterior door."}, {"id": "doors-windows-and-lo-2", "text": "Open, close, latch, and lock every interior door."}, {"id": "doors-windows-and-lo-3", "text": "Confirm doors do not rub, bind, scrape flooring, or have uneven gaps."}, {"id": "doors-windows-and-lo-4", "text": "Check that each door has the correct hardware and functioning locks where intended."}, {"id": "doors-windows-and-lo-5", "text": "Inspect thresholds, weatherstripping, hinges, strikes, sweeps, and frames for damage or poor fit."}, {"id": "doors-windows-and-lo-6", "text": "Open, close, latch, and lock every window."}, {"id": "doors-windows-and-lo-7", "text": "Confirm screens are present, undamaged, and correctly fitted."}, {"id": "doors-windows-and-lo-8", "text": "Inspect glass for scratches, cracks, chips, or failed seals."}, {"id": "doors-windows-and-lo-9", "text": "Look for daylight, gaps, missing caulk, or signs of air leakage around doors and windows."}]}, {"id": "walls-ceilings-trim-", "title": "Walls, ceilings, trim, and paint", "items": [{"id": "walls-ceilings-trim--1", "text": "Inspect every wall and ceiling in normal and angled light."}, {"id": "walls-ceilings-trim--2", "text": "Look for dents, scratches, nail pops, cracks, bulges, stains, poor drywall seams, or mismatched patching."}, {"id": "walls-ceilings-trim--3", "text": "Confirm paint color and sheen match selections and are consistent across rooms."}, {"id": "walls-ceilings-trim--4", "text": "Look for thin paint, roller marks, drips, scuffs, chips, overspray, or missed areas."}, {"id": "walls-ceilings-trim--5", "text": "Inspect ceilings for cracking, sagging, water staining, or uneven finish."}, {"id": "walls-ceilings-trim--6", "text": "Inspect baseboards, crown molding, casing, and other trim for clean cuts, secure attachment, and complete caulking."}, {"id": "walls-ceilings-trim--7", "text": "Confirm trim joints are tight and finish work is complete."}, {"id": "walls-ceilings-trim--8", "text": "Check closet shelving and rods for secure installation."}]}, {"id": "floors-tile-and-coun", "title": "Floors, tile, and counters", "items": [{"id": "floors-tile-and-coun-1", "text": "Walk every floor slowly, including near walls, transitions, stairs, toilets, appliances, and doorways."}, {"id": "floors-tile-and-coun-2", "text": "Identify squeaks, soft spots, unevenness, loose boards, lifting seams, hollow-sounding tiles, or damaged flooring."}, {"id": "floors-tile-and-coun-3", "text": "Check carpet for wrinkles, loose areas, exposed seams, or stains."}, {"id": "floors-tile-and-coun-4", "text": "Check hard flooring for scratches, dents, chips, gaps, damaged planks, or loose transitions."}, {"id": "floors-tile-and-coun-5", "text": "Inspect tile for cracks, lippage, grout voids, grout cracking, poor cuts, or incomplete caulk."}, {"id": "floors-tile-and-coun-6", "text": "Confirm transition strips are installed where flooring types change."}, {"id": "floors-tile-and-coun-7", "text": "Inspect countertops and backsplashes for cracks, chips, stains, poor seams, uneven fit, or missing caulk."}]}, {"id": "kitchen-and-casework", "title": "Kitchen and casework", "items": [{"id": "kitchen-and-casework-1", "text": "Verify cabinetry style, color, hardware, and layout match selections."}, {"id": "kitchen-and-casework-2", "text": "Open and close every cabinet door and drawer."}, {"id": "kitchen-and-casework-3", "text": "Check for rubbing, binding, loose hinges, crooked alignment, damaged finishes, missing bumpers, or damaged slides."}, {"id": "kitchen-and-casework-4", "text": "Confirm cabinet doors and drawers are level and evenly spaced."}, {"id": "kitchen-and-casework-5", "text": "Check under the kitchen sink for leaks, moisture, damaged cabinetry, loose plumbing, and incomplete caulk."}, {"id": "kitchen-and-casework-6", "text": "Run hot and cold water at the sink and check pressure, spray function, leaks, and drain speed."}, {"id": "kitchen-and-casework-7", "text": "Fill the sink and drain it while checking for leakage beneath the cabinet."}, {"id": "kitchen-and-casework-8", "text": "Operate the garbage disposal and check for leaks or abnormal vibration."}, {"id": "kitchen-and-casework-9", "text": "Test dishwasher function, racks, drain, and leaks."}, {"id": "kitchen-and-casework-10", "text": "Turn on every burner, oven, microwave, refrigerator function, and range hood."}, {"id": "kitchen-and-casework-11", "text": "Confirm the range hood is the correct model, is secure, and operates properly."}, {"id": "kitchen-and-casework-12", "text": "Inspect appliances for cosmetic damage, missing parts, incorrect finish, or incomplete installation."}]}, {"id": "bathrooms-and-plumbi", "title": "Bathrooms and plumbing", "items": [{"id": "bathrooms-and-plumbi-1", "text": "Run hot and cold water at every sink, shower, tub, and other plumbing fixture."}, {"id": "bathrooms-and-plumbi-2", "text": "Confirm water pressure is acceptable and hot water reaches each fixture."}, {"id": "bathrooms-and-plumbi-3", "text": "Check faucets, showerheads, valves, drains, stops, and supply lines for leaks, drips, wobble, or poor sealing."}, {"id": "bathrooms-and-plumbi-4", "text": "Look under every vanity and sink after several minutes of water use."}, {"id": "bathrooms-and-plumbi-5", "text": "Flush every toilet more than once and check for leaks, poor refill, weak flush, wobble, or loose seats."}, {"id": "bathrooms-and-plumbi-6", "text": "Fill each tub and leave it full for a period, then inspect for leakage before draining it."}, {"id": "bathrooms-and-plumbi-7", "text": "Run showers and inspect tile, grout, caulk, enclosures, drains, and water containment."}, {"id": "bathrooms-and-plumbi-8", "text": "Operate all bathroom exhaust fans and check airflow."}, {"id": "bathrooms-and-plumbi-9", "text": "Run multiple fixtures at the same time to detect pressure drop or slow drainage."}, {"id": "bathrooms-and-plumbi-10", "text": "Locate and photograph the main water shutoff and individual fixture shutoffs."}, {"id": "bathrooms-and-plumbi-11", "text": "Check laundry supply valves, drain, dryer vent connection, and laundry sink if present."}]}, {"id": "electrical-lighting-", "title": "Electrical, lighting, alarms, and smart home", "items": [{"id": "electrical-lighting--1", "text": "Open the electrical panel with the builder and confirm it is clearly labeled."}, {"id": "electrical-lighting--2", "text": "Test every light switch, dimmer, timer, three-way switch, fixture, ceiling fan, and exterior light."}, {"id": "electrical-lighting--3", "text": "Verify each switch controls the intended fixture, fan, outlet, or device."}, {"id": "electrical-lighting--4", "text": "Test every outlet with a plug-in outlet tester."}, {"id": "electrical-lighting--5", "text": "Test all GFCI outlets and verify they reset properly."}, {"id": "electrical-lighting--6", "text": "Confirm required outlets and fixture locations match the plan."}, {"id": "electrical-lighting--7", "text": "Test ceiling fans at each speed and confirm blades do not wobble."}, {"id": "electrical-lighting--8", "text": "Test the doorbell, video doorbell, smart locks, smart thermostat, garage controls, and any included connected device."}, {"id": "electrical-lighting--9", "text": "Obtain administrator credentials and setup instructions for every smart-home device."}, {"id": "electrical-lighting--10", "text": "If a security system is installed, test each door and window sensor and obtain the master code."}, {"id": "electrical-lighting--11", "text": "Test each smoke alarm and carbon-monoxide alarm using the test button."}, {"id": "electrical-lighting--12", "text": "If alarms are interconnected, confirm linked alarms sound together when one unit is tested."}]}, {"id": "hvac-ventilation-and", "title": "HVAC, ventilation, and mechanical", "items": [{"id": "hvac-ventilation-and-1", "text": "Operate the thermostat in heating, cooling, and fan-only modes."}, {"id": "hvac-ventilation-and-2", "text": "Confirm the HVAC system starts, runs, and shuts down normally."}, {"id": "hvac-ventilation-and-3", "text": "Check airflow at every supply register and return grille."}, {"id": "hvac-ventilation-and-4", "text": "Confirm registers and return grilles are secure and correctly fitted."}, {"id": "hvac-ventilation-and-5", "text": "Check that HVAC filters fit correctly and record the filter size."}, {"id": "hvac-ventilation-and-6", "text": "Verify temperature is reasonably consistent in all rooms."}, {"id": "hvac-ventilation-and-7", "text": "Inspect visible condensate drain piping and support."}, {"id": "hvac-ventilation-and-8", "text": "Inspect accessible ductwork for disconnection, crushing, poor insulation, or visible leaks."}, {"id": "hvac-ventilation-and-9", "text": "Inspect attic insulation for reasonably consistent depth and coverage, and look for gaps or moisture if safely accessible."}, {"id": "hvac-ventilation-and-10", "text": "Ask the builder to identify HVAC shutoffs, condensate safety switches, filter locations, and maintenance requirements."}, {"id": "hvac-ventilation-and-11", "text": "Inspect water heater connections, pan and discharge where applicable, venting, relief piping, and access."}, {"id": "hvac-ventilation-and-12", "text": "Test hot-water delivery at more than one fixture."}, {"id": "hvac-ventilation-and-13", "text": "If gas is present, locate and photograph gas shutoffs and test each gas appliance with the builder."}, {"id": "hvac-ventilation-and-14", "text": "Confirm required clearance and combustion-air access around gas appliances and mechanical equipment."}]}, {"id": "garage-attic-basemen", "title": "Garage, attic, basement, and utility areas", "items": [{"id": "garage-attic-basemen-1", "text": "Open and close the garage door using wall controls, remotes, and keypad."}, {"id": "garage-attic-basemen-2", "text": "Test the garage door auto-reverse safety feature using the builder\u2019s approved method."}, {"id": "garage-attic-basemen-3", "text": "Inspect the garage floor for cracks, low spots, poor slope, stains, coating defects, or gaps."}, {"id": "garage-attic-basemen-4", "text": "Inspect garage walls, ceiling, fire separation, access door, trim, and weatherstripping."}, {"id": "garage-attic-basemen-5", "text": "Test all garage outlets, lights, and any required protection devices."}, {"id": "garage-attic-basemen-6", "text": "Confirm attic access is present, operable, and properly finished."}, {"id": "garage-attic-basemen-7", "text": "Safely inspect the attic for insulation, moisture, visible roof leaks, ductwork, wiring, and ventilation if accessible."}, {"id": "garage-attic-basemen-8", "text": "If there is a basement or crawl space, inspect for standing water, moisture, foundation cracks, pests, drains, and sump pump operation."}, {"id": "garage-attic-basemen-9", "text": "Locate and photograph electrical, gas, water, irrigation, HVAC, and sewer cleanout shutoffs or meters."}]}, {"id": "townhome-and-hoa-ite", "title": "Townhome and HOA items", "items": [{"id": "townhome-and-hoa-ite-1", "text": "Obtain the HOA declaration, bylaws, rules, architectural guidelines, budget, reserve information, insurance summary, and current fee schedule."}, {"id": "townhome-and-hoa-ite-2", "text": "Ask about pending or anticipated special assessments, litigation, fee increases, rental restrictions, parking restrictions, pet rules, trash procedures, and move-in rules."}, {"id": "townhome-and-hoa-ite-3", "text": "Confirm exactly which components are owner-maintained versus HOA-maintained, including roof, gutters, siding, windows, landscaping, irrigation, fences, patios, balconies, driveways, sidewalks, and shared systems."}, {"id": "townhome-and-hoa-ite-4", "text": "Identify all common elements and limited common elements assigned to the unit, including parking, storage, garage, patio, balcony, yard, roof section, meters, and drainage features."}, {"id": "townhome-and-hoa-ite-5", "text": "Confirm assigned parking spaces, guest-parking rules, towing policy, garage dimensions, and storage allocation."}, {"id": "townhome-and-hoa-ite-6", "text": "Confirm EV-charging policy and any HOA limitations if EV charging matters to you."}, {"id": "townhome-and-hoa-ite-7", "text": "Stand quietly in key rooms with HVAC off, then on, and listen for noise from shared walls, adjacent plumbing, garage doors, mechanical rooms, and common areas."}, {"id": "townhome-and-hoa-ite-8", "text": "Confirm who is responsible for drainage, retaining walls, shared roofs, fire-separation components, common utilities, and exterior repairs."}, {"id": "townhome-and-hoa-ite-9", "text": "Verify HOA enrollment, payment setup, contact information, and community access credentials."}]}, {"id": "final-sign-off", "title": "Final sign-off", "items": [{"id": "final-sign-off-1", "text": "Re-walk every previously identified punch-list item before accepting it as complete."}, {"id": "final-sign-off-2", "text": "Photograph completed corrections and retain before-and-after images."}, {"id": "final-sign-off-3", "text": "Ensure each unresolved item is in writing with a specific correction commitment and completion date."}, {"id": "final-sign-off-4", "text": "Do not rely on verbal promises for safety, water intrusion, electrical, mechanical, code, or material-contract issues."}, {"id": "final-sign-off-5", "text": "Retain copies of all documents, photos, serial numbers, warranties, communications, and signed punch lists in one folder."}, {"id": "final-sign-off-6", "text": "Schedule a warranty review before the builder\u2019s workmanship warranty expires; an additional independent inspection near the one-year warranty mark is commonly recommended for new construction."}]}]
+;
+
+const CODE_MAP = {
+  'bring-to-the-walk-th':'PRE',
+  'before-you-start':'STR',
+  'contract-closeout-an':'DOC',
+  'exterior-site-and-dr':'EXT',
+  'doors-windows-and-lo':'DRW',
+  'walls-ceilings-trim-':'WAL',
+  'floors-tile-and-coun':'FLR',
+  'kitchen-and-casework':'KIT',
+  'bathrooms-and-plumbi':'BAT',
+  'electrical-lighting-':'ELE',
+  'hvac-ventilation-and':'HVC',
+  'garage-attic-basemen':'GAR',
+  'townhome-and-hoa-ite':'HOA',
+  'final-sign-off':'FIN'
+};
+const CHIP_LABEL = {
+  'bring-to-the-walk-th':'Bring',
+  'before-you-start':'Before',
+  'contract-closeout-an':'Closeout',
+  'exterior-site-and-dr':'Exterior',
+  'doors-windows-and-lo':'Doors/Win',
+  'walls-ceilings-trim-':'Walls',
+  'floors-tile-and-coun':'Floors',
+  'kitchen-and-casework':'Kitchen',
+  'bathrooms-and-plumbi':'Baths',
+  'electrical-lighting-':'Electrical',
+  'hvac-ventilation-and':'HVAC',
+  'garage-attic-basemen':'Garage',
+  'townhome-and-hoa-ite':'HOA',
+  'final-sign-off':'Sign-off'
+};
+
+let itemMeta = {};      // { id: {status, location, notes, builderAck, dueDate, hasPhoto, hasAudio} }
+let projectInfo = {address:'',date:'',type:'',attendees:''};
+let mediaCache = {};    // in-memory cache of fetched photo/audio data URLs
+let saveTimer = null;
+let recorder = null, recordChunks = [], recordingItemId = null, mediaStream = null;
+
+function defaultMeta(){
+  return {status:'none', location:'', notes:'', builderAck:false, dueDate:'', hasPhoto:false, hasAudio:false};
+}
+
+function allItems(){
+  const out = [];
+  CHECKLIST_DATA.forEach(cat => cat.items.forEach(it => out.push({...it, catId:cat.id})));
+  return out;
+}
+
+// ---------- Storage helpers ----------
+// Uses Claude's window.storage when running as a Claude artifact.
+// Falls back to the browser's own localStorage when opened standalone in Safari
+// (e.g. downloaded and opened as a file), so data still persists on this device.
+const HAS_CLAUDE_STORAGE = (typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function');
+const LS_PREFIX = 'walkthrough-app:';
+
+async function storageGet(key){
+  if(HAS_CLAUDE_STORAGE){
+    try{
+      const r = await window.storage.get(key, false);
+      return r ? r.value : null;
+    }catch(e){ return null; }
+  }
+  try{ return window.localStorage.getItem(LS_PREFIX + key); }catch(e){ return null; }
+}
+async function storageSet(key, value){
+  if(HAS_CLAUDE_STORAGE){
+    try{
+      const r = await window.storage.set(key, value, false);
+      return !!r;
+    }catch(e){ return false; }
+  }
+  try{ window.localStorage.setItem(LS_PREFIX + key, value); return true; }catch(e){ return false; }
+}
+async function storageDelete(key){
+  if(HAS_CLAUDE_STORAGE){
+    try{ await window.storage.delete(key, false); }catch(e){}
+    return;
+  }
+  try{ window.localStorage.removeItem(LS_PREFIX + key); }catch(e){}
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    const ok1 = await storageSet('item-meta', JSON.stringify(itemMeta));
+    const ok2 = await storageSet('project-info', JSON.stringify(projectInfo));
+    showToast((ok1 && ok2) ? 'Saved' : 'Save failed — check connection');
+  }, 500);
+}
+
+// ---------- Init / load ----------
+async function loadAll(){
+  allItems().forEach(it => { if(!itemMeta[it.id]) itemMeta[it.id] = defaultMeta(); });
+
+  const savedMeta = await storageGet('item-meta');
+  if(savedMeta){
+    try{
+      const parsed = JSON.parse(savedMeta);
+      Object.keys(parsed).forEach(id => { itemMeta[id] = {...defaultMeta(), ...parsed[id]}; });
+    }catch(e){}
+  }
+  const savedInfo = await storageGet('project-info');
+  if(savedInfo){
+    try{ projectInfo = {...projectInfo, ...JSON.parse(savedInfo)}; }catch(e){}
+  }
+}
+
+function fillProjectForm(){
+  document.getElementById('pi-address').value = projectInfo.address || '';
+  document.getElementById('pi-date').value = projectInfo.date || '';
+  document.getElementById('pi-type').value = projectInfo.type || '';
+  document.getElementById('pi-attendees').value = projectInfo.attendees || '';
+}
+
+// ---------- Rendering ----------
+function itemCode(catId, idx){
+  const prefix = CODE_MAP[catId] || catId.slice(0,3).toUpperCase();
+  return prefix + '-' + String(idx+1).padStart(2,'0');
+}
+
+function renderChips(){
+  const row = document.getElementById('chipRow');
+  row.innerHTML = '';
+  CHECKLIST_DATA.forEach(cat=>{
+    const {flagged, verified, total} = catCounts(cat.id);
+    const chip = document.createElement('a');
+    chip.href = '#cat-' + cat.id;
+    chip.className = 'chip' + (flagged>0 ? ' has-flag' : '') + (verified===total && total>0 ? ' all-done' : '');
+    chip.innerHTML = (CHIP_LABEL[cat.id]||cat.title) + '<span class="n">' + verified + '/' + total + '</span>';
+    row.appendChild(chip);
+  });
+}
+
+function catCounts(catId){
+  const cat = CHECKLIST_DATA.find(c=>c.id===catId);
+  let flagged=0, verified=0;
+  cat.items.forEach(it=>{
+    const m = itemMeta[it.id];
+    if(m.status==='flagged') flagged++;
+    if(m.status==='verified') verified++;
+  });
+  return {flagged, verified, total: cat.items.length};
+}
+
+function overallCounts(){
+  let flagged=0, verified=0, total=0;
+  allItems().forEach(it=>{
+    total++;
+    const m = itemMeta[it.id];
+    if(m.status==='flagged') flagged++;
+    if(m.status==='verified') verified++;
+  });
+  return {flagged, verified, total};
+}
+
+function updateProgress(){
+  const {flagged, verified, total} = overallCounts();
+  const label = document.getElementById('progressLabel');
+  const fill = document.getElementById('progressFill');
+  label.textContent = verified + '/' + total + (flagged? ' · ' + flagged + ' flagged' : '');
+  const vPct = total ? (verified/total*100) : 0;
+  const fPct = total ? (flagged/total*100) : 0;
+  fill.innerHTML = '<div class="seg-verified" style="width:'+vPct+'%"></div><div class="seg-flagged" style="width:'+fPct+'%"></div>';
+  const sub = document.getElementById('topbarSub');
+  sub.textContent = (projectInfo.address ? projectInfo.address : 'New spec townhome') + (projectInfo.date ? ' · ' + projectInfo.date : '');
+}
+
+function renderCategories(){
+  const root = document.getElementById('categories');
+  root.innerHTML = '';
+  CHECKLIST_DATA.forEach(cat=>{
+    const {verified, total} = catCounts(cat.id);
+    const wrap = document.createElement('div');
+    wrap.className = 'category';
+    wrap.id = 'cat-' + cat.id;
+    wrap.innerHTML = `
+      <div class="category-head">
+        <div class="t">${escapeHtml(cat.title)}</div>
+        <div class="count">${verified}/${total}</div>
+      </div>
+      <div class="category-body"></div>
+    `;
+    const body = wrap.querySelector('.category-body');
+    cat.items.forEach((it, idx)=>{
+      body.appendChild(renderItem(it, cat.id, idx));
+    });
+    root.appendChild(wrap);
+  });
+}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderItem(it, catId, idx){
+  const m = itemMeta[it.id];
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.dataset.id = it.id;
+  el.dataset.status = m.status;
+  const badges = [];
+  if(m.hasPhoto) badges.push('<span class="badge photo">PHOTO</span>');
+  if(m.hasAudio) badges.push('<span class="badge audio">VOICE</span>');
+  if(m.notes) badges.push('<span class="badge note">NOTE</span>');
+
+  el.innerHTML = `
+    <div class="item-stub">${itemCode(catId, idx)}</div>
+    <div class="item-main">
+      <div class="item-row" data-action="toggle">
+        <div class="item-check">${statusIcon(m.status)}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="item-text">${escapeHtml(it.text)}</div>
+          ${badges.length ? '<div class="item-badges">'+badges.join('')+'</div>' : ''}
+        </div>
+        <div class="chevron">&#9656;</div>
+      </div>
+      <div class="item-detail">
+        <div class="status-seg">
+          <button class="status-btn" data-st="none" data-action="setstatus">Not reviewed</button>
+          <button class="status-btn" data-st="flagged" data-action="setstatus">Flag issue</button>
+          <button class="status-btn" data-st="verified" data-action="setstatus">Verified</button>
+        </div>
+        <div class="detail-field">
+          <label>Location</label>
+          <input type="text" data-field="location" placeholder="e.g. Primary bath, north wall" value="${escapeHtml(m.location)}">
+        </div>
+        <div class="detail-field">
+          <label>Notes</label>
+          <textarea data-field="notes" placeholder="Describe the issue&hellip;">${escapeHtml(m.notes)}</textarea>
+        </div>
+        <div class="two-col">
+          <div class="detail-field">
+            <label>Due date</label>
+            <input type="date" data-field="dueDate" value="${escapeHtml(m.dueDate)}">
+          </div>
+          <div class="ack-row" style="margin-top:20px;">
+            <input type="checkbox" data-field="builderAck" id="ack-${it.id}" ${m.builderAck?'checked':''}>
+            <label for="ack-${it.id}">Builder acknowledged</label>
+          </div>
+        </div>
+        <div class="media-row">
+          <label class="media-btn" data-action="photo-label">
+            📷 <span data-role="photo-label-text">${m.hasPhoto?'Retake Photo':'Add Photo'}</span>
+            <input type="file" accept="image/*" capture="environment" data-action="photo-input" style="display:none;">
+          </label>
+          <button class="media-btn" data-action="audio-toggle">🎙️ <span data-role="audio-label-text">Record Voice Note</span></button>
+        </div>
+        <div class="media-preview" data-role="photo-preview" style="${m.hasPhoto?'':'display:none;'}"></div>
+        <div class="media-preview" data-role="audio-preview" style="${m.hasAudio?'':'display:none;'}"></div>
+      </div>
+    </div>
+  `;
+  el.querySelector('.status-btn[data-st="'+m.status+'"]').classList.add('active');
+  return el;
+}
+
+function statusIcon(status){
+  if(status==='verified') return '<span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:var(--green);color:#fff;text-align:center;line-height:18px;font-size:12px;">&#10003;</span>';
+  if(status==='flagged') return '<span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:var(--amber);color:#fff;text-align:center;line-height:18px;font-size:12px;">!</span>';
+  return '<span style="display:inline-block;width:18px;height:18px;border-radius:4px;border:1.5px solid var(--line);"></span>';
+}
+
+function refreshItemChrome(id){
+  const el = document.querySelector('.item[data-id="'+CSS.escape(id)+'"]');
+  if(!el) return;
+  const m = itemMeta[id];
+  el.dataset.status = m.status;
+  el.querySelector('.item-check').innerHTML = statusIcon(m.status);
+  el.querySelectorAll('.status-btn').forEach(b=>b.classList.toggle('active', b.dataset.st===m.status));
+  const badgeWrap = el.querySelector('.item-badges');
+  const badges = [];
+  if(m.hasPhoto) badges.push('<span class="badge photo">PHOTO</span>');
+  if(m.hasAudio) badges.push('<span class="badge audio">VOICE</span>');
+  if(m.notes) badges.push('<span class="badge note">NOTE</span>');
+  const textWrap = el.querySelector('.item-text').parentElement;
+  let existing = textWrap.querySelector('.item-badges');
+  if(badges.length){
+    if(!existing){
+      existing = document.createElement('div');
+      existing.className = 'item-badges';
+      textWrap.appendChild(existing);
+    }
+    existing.innerHTML = badges.join('');
+  } else if(existing){
+    existing.remove();
+  }
+}
+
+// ---------- Event delegation ----------
+document.getElementById('categories').addEventListener('click', async (e)=>{
+  const row = e.target.closest('[data-action="toggle"]');
+  if(row){
+    const item = row.closest('.item');
+    const wasOpen = item.classList.contains('open');
+    item.classList.toggle('open');
+    if(!wasOpen) await ensureMediaLoaded(item.dataset.id, item);
+    return;
+  }
+  const statusBtn = e.target.closest('[data-action="setstatus"]');
+  if(statusBtn){
+    const item = statusBtn.closest('.item');
+    const id = item.dataset.id;
+    itemMeta[id].status = statusBtn.dataset.st;
+    refreshItemChrome(id);
+    renderChips();
+    updateProgress();
+    scheduleSave();
+    return;
+  }
+  const audioToggle = e.target.closest('[data-action="audio-toggle"]');
+  if(audioToggle){
+    const item = audioToggle.closest('.item');
+    toggleAudioRecording(item.dataset.id, item, audioToggle);
+    return;
+  }
+  const removeBtn = e.target.closest('[data-action="media-remove"]');
+  if(removeBtn){
+    const item = removeBtn.closest('.item');
+    const kind = removeBtn.dataset.kind;
+    await removeMedia(item.dataset.id, item, kind);
+    return;
+  }
+});
+
+document.getElementById('categories').addEventListener('change', async (e)=>{
+  const field = e.target.dataset.field;
+  if(field){
+    const item = e.target.closest('.item');
+    const id = item.dataset.id;
+    if(field === 'builderAck'){
+      itemMeta[id][field] = e.target.checked;
+    } else {
+      itemMeta[id][field] = e.target.value;
+    }
+    if(field==='notes') refreshItemChrome(id);
+    scheduleSave();
+    return;
+  }
+  if(e.target.dataset.action === 'photo-input'){
+    const item = e.target.closest('.item');
+    const file = e.target.files[0];
+    if(file) await handlePhoto(item.dataset.id, item, file);
+  }
+});
+
+// live-typing save for text/textarea without waiting for blur
+document.getElementById('categories').addEventListener('input', (e)=>{
+  const field = e.target.dataset.field;
+  if(field && field !== 'builderAck'){
+    const item = e.target.closest('.item');
+    const id = item.dataset.id;
+    itemMeta[id][field] = e.target.value;
+    scheduleSave();
+  }
+});
+
+['pi-address','pi-date','pi-type','pi-attendees'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{
+    projectInfo.address = document.getElementById('pi-address').value;
+    projectInfo.date = document.getElementById('pi-date').value;
+    projectInfo.type = document.getElementById('pi-type').value;
+    projectInfo.attendees = document.getElementById('pi-attendees').value;
+    updateProgress();
+    scheduleSave();
+  });
+  document.getElementById(id).addEventListener('change', ()=>{
+    projectInfo.address = document.getElementById('pi-address').value;
+    projectInfo.date = document.getElementById('pi-date').value;
+    projectInfo.type = document.getElementById('pi-type').value;
+    projectInfo.attendees = document.getElementById('pi-attendees').value;
+    updateProgress();
+    scheduleSave();
+  });
+});
+
+// ---------- Media: photo ----------
+async function handlePhoto(id, itemEl, file){
+  showToast('Processing photo\u2026');
+  try{
+    const dataUrl = await compressImage(file, 1400, 0.62);
+    mediaCache['photo:'+id] = dataUrl;
+    itemMeta[id].hasPhoto = true;
+    const ok = await storageSet('photo:'+id, dataUrl);
+    scheduleSave();
+    refreshItemChrome(id);
+    renderPhotoPreview(id, itemEl, dataUrl);
+    itemEl.querySelector('[data-role="photo-label-text"]').textContent = 'Retake Photo';
+    showToast(ok ? 'Photo saved' : 'Photo save failed — try again');
+  }catch(err){
+    showToast('Could not process photo');
+  }
+}
+
+function compressImage(file, maxDim, quality){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onerror = ()=>reject(new Error('read failed'));
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onerror = ()=>reject(new Error('image failed'));
+      img.onload = ()=>{
+        let w = img.width, h = img.height;
+        if(w > h && w > maxDim){ h = Math.round(h * maxDim / w); w = maxDim; }
+        else if(h > maxDim){ w = Math.round(w * maxDim / h); h = maxDim; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderPhotoPreview(id, itemEl, dataUrl){
+  const box = itemEl.querySelector('[data-role="photo-preview"]');
+  box.style.display = '';
+  box.innerHTML = `<img src="${dataUrl}" alt="Photo evidence"><button class="media-remove" data-action="media-remove" data-kind="photo">&times;</button>`;
+}
+
+// ---------- Media: audio ----------
+async function toggleAudioRecording(id, itemEl, btn){
+  if(recordingItemId === id){
+    stopRecording();
+    return;
+  }
+  if(recordingItemId && recordingItemId !== id){
+    showToast('Finish the current recording first');
+    return;
+  }
+  if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showToast('Mic needs a secure (https) page — see notes below');
+    return;
+  }
+  try{
+    mediaStream = await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(err){
+    showToast('Microphone unavailable — try opening this app directly in Safari');
+    return;
+  }
+  let mimeType = '';
+  ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].some(t=>{
+    if(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)){ mimeType = t; return true; }
+    return false;
+  });
+  try{
+    recorder = mimeType ? new MediaRecorder(mediaStream, {mimeType}) : new MediaRecorder(mediaStream);
+  }catch(err){
+    showToast('Voice recording not supported in this browser');
+    mediaStream.getTracks().forEach(t=>t.stop());
+    return;
+  }
+  recordChunks = [];
+  recordingItemId = id;
+  recorder.ondataavailable = (e)=>{ if(e.data && e.data.size) recordChunks.push(e.data); };
+  recorder.onstop = async ()=>{
+    const blob = new Blob(recordChunks, {type: recorder.mimeType || 'audio/webm'});
+    mediaStream.getTracks().forEach(t=>t.stop());
+    mediaStream = null;
+    const dataUrl = await blobToDataUrl(blob);
+    mediaCache['audio:'+id] = dataUrl;
+    itemMeta[id].hasAudio = true;
+    const ok = await storageSet('audio:'+id, dataUrl);
+    scheduleSave();
+    refreshItemChrome(id);
+    renderAudioPreview(id, itemEl, dataUrl);
+    const label = itemEl.querySelector('[data-role="audio-label-text"]');
+    if(label) label.textContent = 'Re-record Voice Note';
+    itemEl.querySelector('[data-action="audio-toggle"]').classList.remove('recording');
+    showToast(ok ? 'Voice note saved' : 'Voice note save failed — try again');
+    recordingItemId = null;
+  };
+  recorder.start();
+  btn.classList.add('recording');
+  btn.querySelector('[data-role="audio-label-text"]').textContent = 'Stop Recording';
+  showToast('Recording\u2026 tap again to stop');
+}
+
+function stopRecording(){
+  if(recorder && recorder.state !== 'inactive'){
+    recorder.stop();
+  }
+}
+
+function blobToDataUrl(blob){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onerror = ()=>reject(new Error('read failed'));
+    reader.onload = ()=>resolve(reader.result);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function renderAudioPreview(id, itemEl, dataUrl){
+  const box = itemEl.querySelector('[data-role="audio-preview"]');
+  box.style.display = '';
+  box.innerHTML = `<audio controls src="${dataUrl}"></audio><button class="media-remove" data-action="media-remove" data-kind="audio">&times;</button>`;
+}
+
+async function removeMedia(id, itemEl, kind){
+  delete mediaCache[kind+':'+id];
+  itemMeta[id][kind==='photo'?'hasPhoto':'hasAudio'] = false;
+  await storageDelete(kind+':'+id);
+  scheduleSave();
+  refreshItemChrome(id);
+  const box = itemEl.querySelector('[data-role="'+kind+'-preview"]');
+  box.style.display = 'none';
+  box.innerHTML = '';
+  const labelKey = kind==='photo' ? 'photo-label-text' : 'audio-label-text';
+  const labelEl = itemEl.querySelector('[data-role="'+labelKey+'"]');
+  if(labelEl) labelEl.textContent = kind==='photo' ? 'Add Photo' : 'Record Voice Note';
+}
+
+async function ensureMediaLoaded(id, itemEl){
+  const m = itemMeta[id];
+  if(m.hasPhoto){
+    let d = mediaCache['photo:'+id];
+    if(!d){ d = await storageGet('photo:'+id); if(d) mediaCache['photo:'+id] = d; }
+    if(d) renderPhotoPreview(id, itemEl, d);
+  }
+  if(m.hasAudio){
+    let d = mediaCache['audio:'+id];
+    if(!d){ d = await storageGet('audio:'+id); if(d) mediaCache['audio:'+id] = d; }
+    if(d) renderAudioPreview(id, itemEl, d);
+  }
+}
+
+// ---------- Export ----------
+function buildExportText(){
+  const lines = [];
+  lines.push('WALKTHROUGH PUNCH LIST');
+  if(projectInfo.address) lines.push('Property: ' + projectInfo.address);
+  if(projectInfo.date) lines.push('Date: ' + projectInfo.date);
+  if(projectInfo.type) lines.push('Type: ' + projectInfo.type);
+  if(projectInfo.attendees) lines.push('Attendees: ' + projectInfo.attendees);
+  const {flagged, verified, total} = overallCounts();
+  lines.push('Reviewed: ' + verified + '/' + total + '  |  Open items: ' + flagged);
+  lines.push('');
+  let n = 1;
+  CHECKLIST_DATA.forEach(cat=>{
+    const openItems = cat.items.filter(it => itemMeta[it.id].status === 'flagged');
+    if(!openItems.length) return;
+    lines.push('== ' + cat.title.toUpperCase() + ' ==');
+    openItems.forEach(it=>{
+      const m = itemMeta[it.id];
+      lines.push(n + '. ' + it.text);
+      if(m.location) lines.push('   Location: ' + m.location);
+      if(m.notes) lines.push('   Notes: ' + m.notes);
+      lines.push('   Builder acknowledged: ' + (m.builderAck ? 'Yes' : 'No') + (m.dueDate ? '  |  Due: ' + m.dueDate : ''));
+      if(m.hasPhoto) lines.push('   [Photo attached in app]');
+      if(m.hasAudio) lines.push('   [Voice note attached in app]');
+      lines.push('');
+      n++;
+    });
+  });
+  if(n === 1) lines.push('No items are currently flagged.');
+  return lines.join('\n');
+}
+
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const text = buildExportText();
+  document.getElementById('exportText').value = text;
+  document.getElementById('exportModal').classList.add('show');
+});
+document.getElementById('closeModalBtn').addEventListener('click', ()=>{
+  document.getElementById('exportModal').classList.remove('show');
+});
+document.getElementById('copyBtn').addEventListener('click', async ()=>{
+  const ta = document.getElementById('exportText');
+  try{
+    await navigator.clipboard.writeText(ta.value);
+    showToast('Copied to clipboard');
+  }catch(err){
+    ta.focus(); ta.select();
+    try{ document.execCommand('copy'); showToast('Copied to clipboard'); }
+    catch(e2){ showToast('Select the text above and copy manually'); }
+  }
+});
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  try{
+    const text = document.getElementById('exportText').value;
+    const blob = new Blob([text], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'punch-list.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 2000);
+  }catch(err){
+    showToast('Download blocked — use Copy instead');
+  }
+});
+
+document.getElementById('topBtn').addEventListener('click', ()=>window.scrollTo({top:0, behavior:'smooth'}));
+
+document.getElementById('resetBtn').addEventListener('click', async ()=>{
+  if(!confirm('Clear all entries, photos, and voice notes for this walkthrough? This cannot be undone.')) return;
+  const ids = allItems().map(i=>i.id);
+  for(const id of ids){
+    await storageDelete('photo:'+id);
+    await storageDelete('audio:'+id);
+  }
+  await storageDelete('item-meta');
+  await storageDelete('project-info');
+  itemMeta = {};
+  projectInfo = {address:'',date:'',type:'',attendees:''};
+  mediaCache = {};
+  allItems().forEach(it => { itemMeta[it.id] = defaultMeta(); });
+  fillProjectForm();
+  renderCategories();
+  renderChips();
+  updateProgress();
+  showToast('Cleared');
+});
+
+// ---------- Boot ----------
+(async function boot(){
+  await loadAll();
+  fillProjectForm();
+  renderCategories();
+  renderChips();
+  updateProgress();
+})();
+</script>
+</body>
+</html>
